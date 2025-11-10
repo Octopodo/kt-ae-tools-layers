@@ -82,6 +82,14 @@ class __KT_LayersFind {
                 layers.push(...layersToArray(active));
             }
         }
+        for (let i = 0; i < layers.length; i++) {
+            const t = [];
+            const layer = layers[i];
+            if (layers.indexOf(layer) !== i) {
+                layers.splice(i, 1);
+                i--;
+            }
+        }
         return layers;
     };
 }

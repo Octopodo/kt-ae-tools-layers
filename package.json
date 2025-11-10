@@ -17,7 +17,7 @@
         "README.md"
     ],
     "dependencies": {
-        "kt-ae-tools-project": "^1.0.1",
+        "kt-ae-is-checkers": "^1.0.6",
         "kt-core": "*"
     },
     "devDependencies": {
