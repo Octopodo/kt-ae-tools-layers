@@ -8,28 +8,30 @@ type LayerSortOptions =
     | (AVLayer | Layer)[];
 
 class __KT_Layers_Sort {
-    byName = (optionsOrLayers: LayerSortOptions): (AVLayer | Layer)[] => {
-        return this.__sortLayers(
+    byName = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+        return this.__handleSortInput(
             optionsOrLayers,
             (layer: AVLayer | Layer): string => {
                 return layer.name;
             },
-            true
+            true,
+            descending
         );
     };
 
-    byDuration = (optionsOrLayers: LayerSortOptions): (AVLayer | Layer)[] => {
-        return this.__sortLayers(
+    byDuration = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+        return this.__handleSortInput(
             optionsOrLayers,
             (layer: AVLayer | Layer): number => {
                 return layer.outPoint - layer.inPoint;
             },
-            false
+            false,
+            descending
         );
     };
 
-    bySize = (optionsOrLayers: LayerSortOptions): (AVLayer | Layer)[] => {
-        return this.__sortLayers(
+    byBoundingBox = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+        return this.__handleSortInput(
             optionsOrLayers,
             (layer: AVLayer | Layer): number => {
                 if (is.layer(layer)) {
@@ -39,106 +41,192 @@ class __KT_Layers_Sort {
                 }
                 return 0;
             },
-            false
+            false,
+            descending
         );
     };
 
-    byInPoint = (optionsOrLayers: LayerSortOptions): (AVLayer | Layer)[] => {
-        return this.__sortLayers(
+    byInPoint = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+        return this.__handleSortInput(
             optionsOrLayers,
             (layer: AVLayer | Layer): number => {
                 return layer.inPoint;
             },
-            false
+            false,
+            descending
         );
     };
 
-    byOutPoint = (optionsOrLayers: LayerSortOptions): (AVLayer | Layer)[] => {
-        return this.__sortLayers(
+    byOutPoint = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+        return this.__handleSortInput(
             optionsOrLayers,
             (layer: AVLayer | Layer): number => {
                 return layer.outPoint;
             },
-            false
+            false,
+            descending
         );
     };
 
-    byStartTime = (optionsOrLayers: LayerSortOptions): (AVLayer | Layer)[] => {
-        return this.__sortLayers(
+    byStartTime = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+        return this.__handleSortInput(
             optionsOrLayers,
             (layer: AVLayer | Layer): number => {
                 return layer.startTime;
             },
-            false
+            false,
+            descending
         );
     };
 
-    private __sortLayers = (
-        options: LayerSortOptions,
+    private __handleSortInput = (
+        input: LayerSortOptions,
         criteriaFn: (layer: AVLayer | Layer) => number | string,
-        isString: boolean
+        isString: boolean,
+        descendingParam?: boolean
     ): (AVLayer | Layer)[] => {
-        let selectedLayers: (AVLayer | Layer)[] = [];
-        let descending: boolean;
+        let allLayers: (AVLayer | Layer)[] = [];
+        let descending = descendingParam ?? false;
 
-        if (Array.isArray(options)) {
-            // Caso array: usa directamente, filtra layers válidos
-            selectedLayers = options.filter((layer) => is.layer(layer));
-            descending = false;
+        if (Array.isArray(input)) {
+            // Array directo: single group
+            allLayers = input.filter((layer) => is.layer(layer));
+            if (allLayers.length > 0) {
+                const comp = allLayers[0].containingComp as CompItem;
+                const sorted = this.sortLayersArray(allLayers, criteriaFn, isString, descending, comp.name);
+                return sorted; // Retorna directo (flat)
+            }
+            return [];
+        }
+
+        // Options: selección + grouping
+        const options = input as LayerSearchOptions;
+
+        allLayers = KT_LayersFind.layers(options); // Flat de find
+        descending = (options as any).descending ?? false;
+
+        // Get target comps (preserve order)
+        let targetComps: CompItem[] = [];
+        if (options.comps) {
+            targetComps = Array.isArray(options.comps) ? options.comps : [options.comps];
         } else {
-            // Caso options: usa find con filtros
-            selectedLayers = KT_LayersFind.layers(options);
-            descending = options.descending ?? false;
+            const active = app.project.activeItem as CompItem;
+            if (is.comp(active)) targetComps = [active];
         }
 
-        if (selectedLayers.length === 0) return [];
-        if (selectedLayers.length === 1) return selectedLayers;
+        // Filtra solo layers de targetComps
+        const validLayers = allLayers.filter((layer) => {
+            const comp = layer.containingComp as CompItem;
+            return targetComps.indexOf(comp) !== -1; // Usa indexOf en lugar de includes (ES5 compatible)
+        });
 
-        // Step 1: Create array of pairs [layer, criteria value]
-        const pairs: Array<[AVLayer | Layer, number | string]> = [];
-        for (let i = 0; i < selectedLayers.length; i++) {
-            const layer = selectedLayers[i];
-            pairs.push([layer, criteriaFn(layer)]);
+        if (validLayers.length === 0) return [];
+
+        // Group por comp: Usa array de objetos {comp, layers} para simular Map
+        // Paralelo a compOrder para preservar orden
+        const groups: Array<{ comp: CompItem; layers: (AVLayer | Layer)[] }> = [];
+        targetComps.forEach((comp) => {
+            groups.push({ comp: comp, layers: [] });
+        });
+
+        validLayers.forEach((layer) => {
+            const comp = layer.containingComp as CompItem;
+            const compIndex = targetComps.indexOf(comp);
+            if (compIndex !== -1) {
+                groups[compIndex].layers.push(layer);
+            }
+        });
+
+        // Sort per-group
+        const sortedFlat: (AVLayer | Layer)[] = [];
+        groups.forEach((group) => {
+            const { comp, layers: groupLayers } = group;
+            if (groupLayers.length > 0) {
+                const sortedGroup = this.sortLayersArray(groupLayers, criteriaFn, isString, descending, comp.name);
+                sortedFlat.push(...sortedGroup);
+            }
+        });
+
+        return sortedFlat;
+    };
+
+    private sortLayersArray = (
+        layers: (AVLayer | Layer)[],
+        criteriaFn: (layer: AVLayer | Layer) => number | string,
+        isString: boolean,
+        descending: boolean,
+        compName?: string
+    ): (AVLayer | Layer)[] => {
+        if (layers.length === 0) return [];
+        if (layers.length === 1) return layers;
+
+        // Crear array de pares [layer, index original] para mantener estabilidad
+        const indexed: Array<[AVLayer | Layer, number]> = [];
+        for (let i = 0; i < layers.length; i++) {
+            indexed.push([layers[i], i]);
         }
 
-        // Step 2: Bubble sort
-        for (let i = 0; i < pairs.length - 1; i++) {
-            for (let j = 0; j < pairs.length - i - 1; j++) {
-                let shouldSwap = false;
-                if (isString) {
-                    const strA = String(pairs[j][1]);
-                    const strB = String(pairs[j + 1][1]);
-                    const comparison = strA.localeCompare(strB);
-                    shouldSwap = descending ? comparison < 0 : comparison > 0;
-                } else {
-                    const numA = pairs[j][1] as number;
-                    const numB = pairs[j + 1][1] as number;
-                    shouldSwap = descending ? numA < numB : numA > numB;
-                }
+        // Sort estable: compara criterio, luego index original si son iguales
+        const sortedIndexed = indexed.sort((a, b) => {
+            const valA = criteriaFn(a[0]);
+            const valB = criteriaFn(b[0]);
 
-                if (shouldSwap) {
-                    const temp = pairs[j];
-                    pairs[j] = pairs[j + 1];
-                    pairs[j + 1] = temp;
+            let comparison: number;
+            if (isString) {
+                comparison = String(valA).localeCompare(String(valB));
+            } else {
+                const numA = valA as number;
+                const numB = valB as number;
+                comparison = numA - numB;
+            }
+
+            // Si valores son iguales, mantén orden original (por index)
+            if (comparison === 0) {
+                comparison = a[1] - b[1];
+            }
+
+            return descending ? -comparison : comparison;
+        });
+
+        // Extrae solo las capas (sin índices)
+        const sortedLayers: (AVLayer | Layer)[] = [];
+        for (let i = 0; i < sortedIndexed.length; i++) {
+            sortedLayers.push(sortedIndexed[i][0]);
+        }
+
+        // Encuentra el índice más bajo del subset de capas en el timeline
+        const comp = (layers[0] as AVLayer).containingComp as CompItem;
+        let minIndex = comp.numLayers + 1;
+
+        for (let i = 0; i < layers.length; i++) {
+            const layer = layers[i] as AVLayer;
+            for (let l = 1; l <= comp.numLayers; l++) {
+                if (comp.layer(l) === layer) {
+                    if (l < minIndex) {
+                        minIndex = l;
+                    }
+                    break;
                 }
             }
         }
 
-        $.writeln("SORTED LAYERS " + (descending ? "(DESCENDING)" : "(ASCENDING)"));
-        for (let i = 0; i < pairs.length; i++) {
-            const layer = pairs[i][0];
-            const value = pairs[i][1];
-            $.writeln(`${i + 1}: ${layer.name} => ${value}`);
+        // Reorder en timeline: posiciona desde minIndex manteniendo posición relativa
+        for (let i = 0; i < sortedLayers.length; i++) {
+            const layer = sortedLayers[i] as AVLayer;
+
+            if (i === 0) {
+                // Primera capa: moveBefore en minIndex
+                const pivotLayer = comp.layer(minIndex);
+                if (pivotLayer !== layer) {
+                    layer.moveBefore(pivotLayer);
+                }
+            } else {
+                // Resto: moveAfter de la capa anterior ordenada
+                (layer as AVLayer).moveAfter(sortedLayers[i - 1] as AVLayer);
+            }
         }
 
-        // Step 3: Reorder layers in timeline
-        for (let i = 0; i < pairs.length; i++) {
-            // Siempre este loop
-            const layer = pairs[i][0] as AVLayer; // pairs[0] siempre va al top
-            layer.moveToEnd();
-        }
-
-        return pairs.map((pair) => pair[0]);
+        return sortedLayers;
     };
 }
 
