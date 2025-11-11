@@ -56,12 +56,12 @@ describe("KT_Layers.find Tests", () => {
 
     afterAll(() => {
         // Clean up test composition
-        // if (testComp) {
-        //     testComp.remove();
-        //     if (solidsFolder) {
-        //         solidsFolder.remove();
-        //     }
-        // }
+        if (testComp) {
+            testComp.remove();
+            if (solidsFolder) {
+                solidsFolder.remove();
+            }
+        }
     });
 
     describe("Basic layer search", () => {
@@ -322,12 +322,24 @@ describe("KT_Layers.find Tests", () => {
             const secondComp = testComp.duplicate();
             secondComp.name = "Second Comp for Layer Direct Test";
             const result = KT_Layers.find.layers({
-                name: /Layer_/,
+                name: /Layer/,
+                startsWith: "s",
+                caseSensitive: false,
                 layers: [testLayers[0], testLayers[2]],
                 comps: [testComp, secondComp],
             });
-            expect(result.length).toBe(2);
+            expect(result.length).toBe(4);
             secondComp.remove();
+        });
+
+        it("should pass wtih layerCollection", () => {
+            const layerCollection = testComp.layers;
+            const result = KT_Layers.find.layers({
+                endsWith: "03",
+                layers: layerCollection,
+            });
+            expect(result.length).toBe(1);
+            expect(result[0].name).toBe("Prefix_Blue_03");
         });
     });
 });

@@ -1,14 +1,17 @@
-// KT_LayersFind.ts
 import { KT_FilterChainFactory } from "kt-core";
 import { KT_AeIs as is } from "kt-ae-is-checkers";
 import { layersToArray } from "./layersToArray";
+
+export type AnyLayer = AVLayer | Layer | TextLayer | CameraLayer | LightLayer | ShapeLayer;
+
 export type LayerSearchOptions = {
     name?: string | string[] | RegExp | RegExp[];
     comps?: CompItem | CompItem[];
-    layers?: AVLayer | AVLayer[];
+    layers?: Layer | Layer[] | AVLayer | AVLayer[] | LayerCollection;
     startsWith?: string | string[] | RegExp | RegExp[];
     endsWith?: string | string[] | RegExp | RegExp[];
     contains?: string | string[] | RegExp | RegExp[];
+    caseSensitive?: boolean;
     visible?: boolean;
     type?: string | string[];
     selected?: boolean;
@@ -21,7 +24,17 @@ export type LayerSearchOptions = {
     check?: (layer: AVLayer) => boolean;
 };
 
-type LayerFindOptions = LayerSearchOptions | string | string[] | RegExp | RegExp[];
+type LayerFindOptions =
+    | LayerSearchOptions
+    | string
+    | string[]
+    | RegExp
+    | RegExp[]
+    | AVLayer
+    | AVLayer[]
+    | Layer
+    | Layer[]
+    | LayerCollection;
 
 class __KT_LayersFind {
     private searchFilter = new KT_FilterChainFactory({
@@ -41,20 +54,51 @@ class __KT_LayersFind {
         check: (layer, expected) => (expected[0] as unknown as (layer: AVLayer) => boolean)(layer),
     });
 
-    layers = (options: LayerFindOptions): AVLayer[] => {
+    layers = (options: LayerFindOptions): (AVLayer | Layer)[] => {
         const sanitized = this.searchFilter.sanitize(options);
 
         // Normalize options to LayerSearchOptions for layer collection
         let findOptions = options as LayerSearchOptions;
-        if (typeof options === "string" || options instanceof RegExp || options instanceof Array) {
-            findOptions = { name: options };
+
+        if (
+            typeof options === "string" ||
+            options instanceof RegExp ||
+            is.layer(options) ||
+            options instanceof Array ||
+            options instanceof LayerCollection
+        ) {
+            // If it's a single layer (use is.layer for reliable detection)
+            if (is.layer(options)) {
+                findOptions = { layers: options };
+            }
+            // If it's a LayerCollection
+            else if (options instanceof LayerCollection) {
+                findOptions = { layers: options };
+            }
+            // If it's an array, determine what type of array it is
+            else if (options instanceof Array) {
+                if (options.length === 0) {
+                    // Empty array - treat as empty layers
+                    findOptions = { layers: [] };
+                } else if (is.layer(options[0])) {
+                    // Array of layers (use is.layer for reliable detection)
+                    findOptions = { layers: options as AnyLayer[] };
+                } else if (typeof options[0] === "string" || options[0] instanceof RegExp) {
+                    // Array of strings or RegExp - treat as name filter
+                    findOptions = { name: options as string[] | RegExp[] };
+                }
+            }
+            // Single string or RegExp - treat as name filter
+            else if (typeof options === "string" || options instanceof RegExp) {
+                findOptions = { name: options };
+            }
         }
 
         // Collect candidate layers from options
         let candidateLayers = this.__getLayersFromOptions(findOptions);
 
         // Filter the candidate layers
-        const results: AVLayer[] = [];
+        const results: (AVLayer | Layer)[] = [];
         for (let i = 0; i < candidateLayers.length; i++) {
             const layer = candidateLayers[i];
             if (!is.layer(layer)) continue;
@@ -67,8 +111,9 @@ class __KT_LayersFind {
         return results;
     };
 
-    private __getLayersFromOptions = (options: LayerSearchOptions): AVLayer[] => {
-        let layers: AVLayer[] = [];
+    private __getLayersFromOptions = (options: LayerSearchOptions): (AVLayer | Layer)[] => {
+        let layers: (AVLayer | Layer)[] = [];
+
         if (options.layers) {
             layers.push(...layersToArray(options.layers));
         }
@@ -76,21 +121,35 @@ class __KT_LayersFind {
             layers.push(...layersToArray(options.comps));
         }
 
-        if (layers.length === 0) {
+        // Solo hacer fallback si NO se especificaron capas ni comps
+        if (layers.length === 0 && !options.layers && !options.comps) {
             const active = app.project.activeItem as CompItem;
             if (is.comp(active)) {
                 layers.push(...layersToArray(active));
             }
         }
+
+        // Remove duplicates usando is.layer para validación
         for (let i = 0; i < layers.length; i++) {
-            const t = [];
             const layer = layers[i];
-            if (layers.indexOf(layer) !== i) {
+            if (!is.layer(layer)) continue;
+
+            let isDuplicate = false;
+            for (let j = 0; j < i; j++) {
+                if (layers[j] === layer) {
+                    isDuplicate = true;
+                    break;
+                }
+            }
+
+            if (isDuplicate) {
                 layers.splice(i, 1);
                 i--;
             }
         }
+
         return layers;
     };
 }
+
 export const KT_LayersFind = new __KT_LayersFind();

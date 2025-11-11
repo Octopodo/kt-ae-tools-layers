@@ -45,9 +45,6 @@
 
 ### ExtendScript Compatibility
 
-- ✅ **Loops**: Use `for` loops instead of Array methods (`forEach`, `map`, `filter`) for ExtendScript compatibility
-- ✅ **Spreading Arrays**: Acceptable for arrays
-- ❌ **Spreading Objects**: Avoid spread operator (`...`) on objects due to ExtendScript transpiler limitations
 - ❌ **Modern Features**: No Promises, async/await, or ES6+ syntax unsupported by ExtendScript
 - ❌ **Array/Object Methods**: Avoid incompatible methods like `forEach`, `map`, `filter`, etc.
 
