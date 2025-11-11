@@ -52,6 +52,21 @@ class __KT_LayersFind {
         adjustment: (layer, expected) => (layer as any).adjustmentLayer === expected[0],
         effects: (layer, expected) => (layer as any).hasEffects === expected[0],
         check: (layer, expected) => (expected[0] as unknown as (layer: AVLayer) => boolean)(layer),
+        type: (layer, expected) => {
+            const types = expected.map((t) => t.toLowerCase());
+            let layerType = false;
+
+            for (const type of types) {
+                const keyFunction = type + "Layer";
+                if (is[keyFunction as keyof typeof is]) {
+                    if ((is as any)[keyFunction](layer)) {
+                        layerType = true;
+                        break;
+                    }
+                }
+            }
+            return layerType;
+        },
     });
 
     layers = (options: LayerFindOptions): (AVLayer | Layer)[] => {
@@ -91,6 +106,26 @@ class __KT_LayersFind {
             // Single string or RegExp - treat as name filter
             else if (typeof options === "string" || options instanceof RegExp) {
                 findOptions = { name: options };
+            } else {
+                findOptions = {
+                    name: (options as any).name,
+                    comps: (options as any).comps,
+                    layers: (options as any).layers,
+                    startsWith: (options as any).startsWith,
+                    endsWith: (options as any).endsWith,
+                    contains: (options as any).contains,
+                    caseSensitive: (options as any).caseSensitive,
+                    visible: (options as any).visible,
+                    type: (options as any).type,
+                    selected: (options as any).selected,
+                    locked: (options as any).locked,
+                    shy: (options as any).shy,
+                    solo: (options as any).solo,
+                    guide: (options as any).guide,
+                    adjustment: (options as any).adjustment,
+                    effects: (options as any).effects,
+                    check: (options as any).check,
+                };
             }
         }
 
@@ -98,6 +133,10 @@ class __KT_LayersFind {
         let candidateLayers = this.__getLayersFromOptions(findOptions);
 
         // Filter the candidate layers
+        // const usedFilters = this.searchFilter.getUsedFilters(sanitized);
+        // for (let i = 0; i < usedFilters.length; i++) {
+        //     $.writeln("Using filter: " + usedFilters[i]);
+        // }
         const results: (AVLayer | Layer)[] = [];
         for (let i = 0; i < candidateLayers.length; i++) {
             const layer = candidateLayers[i];
