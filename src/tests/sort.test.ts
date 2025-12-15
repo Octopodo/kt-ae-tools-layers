@@ -5,6 +5,8 @@ import { KT_StringUtils } from "kt-core";
 describe("KT_Layers.sort Tests", () => {
     let testComp: CompItem;
     let testLayers: AVLayer[] = [];
+    let startTime: number;
+    let endTime: number;
 
     beforeAll(() => {
         // Create test composition
@@ -68,9 +70,16 @@ describe("KT_Layers.sort Tests", () => {
 
     afterAll(() => {
         // Clean up test composition
-        // if (testComp) {
-        //     testComp.remove();
-        // }
+        if (testComp) {
+            testComp.remove();
+        }
+    });
+    beforeEach(() => {
+        startTime = Date.now();
+    });
+    afterEach(() => {
+        endTime = Date.now();
+        $.writeln(`    ⏰Test took ${endTime - startTime}ms`);
     });
 
     describe("Sort by Name", () => {
@@ -658,7 +667,7 @@ describe("KT_Layers.sort Tests", () => {
             });
         });
     });
-    describe("Multi-Comp Sorting", () => {
+    describe("Multi-Comp Sorting 2", () => {
         let comp2: CompItem;
         let comp2Layers: AVLayer[] = [];
 

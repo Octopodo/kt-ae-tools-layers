@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeAll, afterAll } from "kt-testing-suite-core";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from "kt-testing-suite-core";
 import { KT_Layers } from "../KT_Layers";
 
 describe("KT_Layers.find Tests", () => {
     let testComp: CompItem;
     let testLayers: AVLayer[] = [];
     let solidsFolder: FolderItem;
-
+    let startTime: number;
+    let endTime: number;
     beforeAll(() => {
         // Create test composition
         testComp = app.project.items.addComp("Test Comp Find", 1920, 1080, 1, 10, 30);
@@ -62,6 +63,13 @@ describe("KT_Layers.find Tests", () => {
                 solidsFolder.remove();
             }
         }
+    });
+    beforeEach(() => {
+        startTime = Date.now();
+    });
+    afterEach(() => {
+        endTime = Date.now();
+        $.writeln(`    ⏰Test took ${endTime - startTime}ms`);
     });
 
     describe("Basic layer search", () => {
