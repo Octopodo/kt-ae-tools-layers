@@ -3,3 +3,4 @@ dist/
 dist.test/
 src/tests/fixtures/
 .vscode/
+package-lock.json
