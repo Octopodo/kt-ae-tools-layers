@@ -1,16 +1,9 @@
-import { KT_LayersFind, type LayerSearchOptions } from "./find";
 import { KT_AeIs as is } from "kt-ae-is-checkers";
 
-type LayerSortOptions =
-    | (LayerSearchOptions & {
-          descending?: boolean;
-      })
-    | (AVLayer | Layer)[];
-
 class __KT_Layers_Sort {
-    byName = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+    byName = (layers: (AVLayer | Layer)[], descending: boolean = false): (AVLayer | Layer)[] => {
         return this.__handleSortInput(
-            optionsOrLayers,
+            layers,
             (layer: AVLayer | Layer): string => {
                 return layer.name;
             },
@@ -19,9 +12,9 @@ class __KT_Layers_Sort {
         );
     };
 
-    byDuration = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+    byDuration = (layers: (AVLayer | Layer)[], descending: boolean = false): (AVLayer | Layer)[] => {
         return this.__handleSortInput(
-            optionsOrLayers,
+            layers,
             (layer: AVLayer | Layer): number => {
                 return layer.outPoint - layer.inPoint;
             },
@@ -30,9 +23,9 @@ class __KT_Layers_Sort {
         );
     };
 
-    byBoundingBox = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+    byBoundingBox = (layers: (AVLayer | Layer)[], descending: boolean = false): (AVLayer | Layer)[] => {
         return this.__handleSortInput(
-            optionsOrLayers,
+            layers,
             (layer: AVLayer | Layer): number => {
                 if (is.layer(layer)) {
                     const width = (layer as any).width || 0;
@@ -46,9 +39,9 @@ class __KT_Layers_Sort {
         );
     };
 
-    byInPoint = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+    byInPoint = (layers: (AVLayer | Layer)[], descending: boolean = false): (AVLayer | Layer)[] => {
         return this.__handleSortInput(
-            optionsOrLayers,
+            layers,
             (layer: AVLayer | Layer): number => {
                 return layer.inPoint;
             },
@@ -57,9 +50,9 @@ class __KT_Layers_Sort {
         );
     };
 
-    byOutPoint = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+    byOutPoint = (layers: (AVLayer | Layer)[], descending: boolean = false): (AVLayer | Layer)[] => {
         return this.__handleSortInput(
-            optionsOrLayers,
+            layers,
             (layer: AVLayer | Layer): number => {
                 return layer.outPoint;
             },
@@ -68,9 +61,9 @@ class __KT_Layers_Sort {
         );
     };
 
-    byStartTime = (optionsOrLayers: LayerSortOptions, descending: boolean = false): (AVLayer | Layer)[] => {
+    byStartTime = (layers: (AVLayer | Layer)[], descending: boolean = false): (AVLayer | Layer)[] => {
         return this.__handleSortInput(
-            optionsOrLayers,
+            layers,
             (layer: AVLayer | Layer): number => {
                 return layer.startTime;
             },
@@ -80,71 +73,47 @@ class __KT_Layers_Sort {
     };
 
     private __handleSortInput = (
-        input: LayerSortOptions,
+        layers: (AVLayer | Layer)[],
         criteriaFn: (layer: AVLayer | Layer) => number | string,
         isString: boolean,
-        descendingParam?: boolean
+        descending: boolean
     ): (AVLayer | Layer)[] => {
-        let allLayers: (AVLayer | Layer)[] = [];
-        let descending = descendingParam ?? false;
-
-        if (Array.isArray(input)) {
-            // Array directo: single group
-            allLayers = input.filter((layer) => is.layer(layer));
-            if (allLayers.length > 0) {
-                const comp = allLayers[0].containingComp as CompItem;
-                const sorted = this.sortLayersArray(allLayers, criteriaFn, isString, descending, comp.name);
-                return sorted; // Retorna directo (flat)
-            }
+        if (!Array.isArray(layers) || layers.length === 0) {
             return [];
         }
 
-        // Options: selección + grouping
-        const options = input as LayerSearchOptions;
-
-        allLayers = KT_LayersFind.layers(options); // Flat de find
-        descending = (options as any).descending ?? false;
-
-        // Get target comps (preserve order)
-        let targetComps: CompItem[] = [];
-        if (options.comps) {
-            targetComps = Array.isArray(options.comps) ? options.comps : [options.comps];
-        } else {
-            const active = app.project.activeItem as CompItem;
-            if (is.comp(active)) targetComps = [active];
-        }
-
-        // Filtra solo layers de targetComps
-        const validLayers = allLayers.filter((layer) => {
-            const comp = layer.containingComp as CompItem;
-            return targetComps.indexOf(comp) !== -1; // Usa indexOf en lugar de includes (ES5 compatible)
-        });
-
+        // Filter valid layers
+        const validLayers = layers.filter((layer) => is.layer(layer));
         if (validLayers.length === 0) return [];
 
-        // Group por comp: Usa array de objetos {comp, layers} para simular Map
-        // Paralelo a compOrder para preservar orden
-        const groups: Array<{ comp: CompItem; layers: (AVLayer | Layer)[] }> = [];
-        targetComps.forEach((comp) => {
-            groups.push({ comp: comp, layers: [] });
-        });
+        // Group by containingComp to handle mixed-comp arrays safely
+        const groups: { comp: CompItem; layers: (AVLayer | Layer)[] }[] = [];
 
         validLayers.forEach((layer) => {
             const comp = layer.containingComp as CompItem;
-            const compIndex = targetComps.indexOf(comp);
-            if (compIndex !== -1) {
-                groups[compIndex].layers.push(layer);
+            if (!comp) return;
+
+            // Find existing group for this comp
+            let group: { comp: CompItem; layers: (AVLayer | Layer)[] } | undefined;
+            for (let i = 0; i < groups.length; i++) {
+                if (groups[i].comp === comp) {
+                    group = groups[i];
+                    break;
+                }
             }
+
+            if (!group) {
+                group = { comp: comp, layers: [] };
+                groups.push(group);
+            }
+            group.layers.push(layer);
         });
 
-        // Sort per-group
+        // Sort each group and combine results
         const sortedFlat: (AVLayer | Layer)[] = [];
         groups.forEach((group) => {
-            const { comp, layers: groupLayers } = group;
-            if (groupLayers.length > 0) {
-                const sortedGroup = this.sortLayersArray(groupLayers, criteriaFn, isString, descending, comp.name);
-                sortedFlat.push(...sortedGroup);
-            }
+            const sortedGroup = this.sortLayersArray(group.layers, criteriaFn, isString, descending, group.comp);
+            sortedFlat.push(...sortedGroup);
         });
 
         return sortedFlat;
@@ -155,9 +124,14 @@ class __KT_Layers_Sort {
         criteriaFn: (layer: AVLayer | Layer) => number | string,
         isString: boolean,
         descending: boolean,
-        compName?: string
+        comp: CompItem
     ): (AVLayer | Layer)[] => {
         if (layers.length === 0) return [];
+
+        // If sorting only 1 layer, we can't really "sort" it relative to itself,
+        // strictly speaking it's already sorted. However, existing logic might want to move it?
+        // Actually earlier logic had: if lengths === 1 return layers.
+        // But let's stick to the core logic: if it's 1 layer, return it.
         if (layers.length === 1) return layers;
 
         // Crear array de pares [layer, index original] para mantener estabilidad
@@ -195,18 +169,14 @@ class __KT_Layers_Sort {
         }
 
         // Encuentra el índice más bajo del subset de capas en el timeline
-        const comp = (layers[0] as AVLayer).containingComp as CompItem;
         let minIndex = comp.numLayers + 1;
 
+        // Optimization: checking layer indices from comp object
         for (let i = 0; i < layers.length; i++) {
             const layer = layers[i] as AVLayer;
-            for (let l = 1; l <= comp.numLayers; l++) {
-                if (comp.layer(l) === layer) {
-                    if (l < minIndex) {
-                        minIndex = l;
-                    }
-                    break;
-                }
+            // Native AE layer index is 1-based
+            if (layer.index < minIndex) {
+                minIndex = layer.index;
             }
         }
 
@@ -215,7 +185,7 @@ class __KT_Layers_Sort {
             const layer = sortedLayers[i] as AVLayer;
 
             if (i === 0) {
-                // Primera capa: moveBefore en minIndex
+                // Primera capa ordenada: ponerla en la posición minIndex
                 const pivotLayer = comp.layer(minIndex);
                 if (pivotLayer !== layer) {
                     layer.moveBefore(pivotLayer);

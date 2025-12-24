@@ -84,10 +84,7 @@ describe("KT_Layers.sort Tests", () => {
 
     describe("Sort by Name", () => {
         it("should sort layers by name in ascending order", () => {
-            KT_Layers.sort.byName({
-                comps: testComp,
-                descending: false,
-            });
+            KT_Layers.sort.byName(KT_Layers.find.layers({ comps: testComp }), false);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             expect(testComp.layer(1).name).toBe("Adjustment_Layer");
@@ -96,10 +93,7 @@ describe("KT_Layers.sort Tests", () => {
         });
 
         it("should sort layers by name in descending order", () => {
-            KT_Layers.sort.byName({
-                comps: testComp,
-                descending: true,
-            });
+            KT_Layers.sort.byName(KT_Layers.find.layers({ comps: testComp }), true);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             expect(testComp.layer(1).name).toBe("Zebra_Layer");
@@ -120,10 +114,7 @@ describe("KT_Layers.sort Tests", () => {
 
     describe("Sort by Duration", () => {
         it("should sort layers by duration in ascending order", () => {
-            KT_Layers.sort.byDuration({
-                comps: testComp,
-                descending: false,
-            });
+            KT_Layers.sort.byDuration(KT_Layers.find.layers({ comps: testComp }), false);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             // Duration = outPoint - inPoint
@@ -132,59 +123,16 @@ describe("KT_Layers.sort Tests", () => {
         });
 
         it("should sort layers by duration in descending order", () => {
-            KT_Layers.sort.byDuration({
-                comps: testComp,
-                descending: true,
-            });
+            KT_Layers.sort.byDuration(KT_Layers.find.layers({ comps: testComp }), true);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             expect(testComp.numLayers).toBeGreaterThan(0);
         });
     });
 
-    // describe("Sort by Size", () => {
-    //     it("should sort layers by size in ascending order", () => {
-    //         KT_Layers.sort.bySize({
-    //             comps: testComp,
-    //             descending: false,
-    //         });
-
-    //         expect(testComp.numLayers).toBe(testLayers.length);
-    //         // Size = width * height
-    //         // Banana_Layer: 100 * 80 = 8000
-    //         // Red Solid: 200 * 150 = 30000
-    //         // Green Solid: 300 * 250 = 75000
-    //         // Blue Solid: 400 * 350 = 140000
-    //         expect(testComp.layer(1).name).toBe("Banana_Layer");
-    //     });
-
-    //     it("should sort layers by size in descending order", () => {
-    //         KT_Layers.sort.bySize({
-    //             comps: testComp,
-    //             descending: true,
-    //         });
-
-    //         expect(testComp.numLayers).toBe(testLayers.length);
-    //         expect(testComp.layer(1).name).toBe("Mango_Layer");
-    //     });
-
-    //     it("should handle null layers and layers without dimensions", () => {
-    //         KT_Layers.sort.bySize({
-    //             comps: testComp,
-    //             descending: false,
-    //         });
-
-    //         // Should not throw error and should return all layers
-    //         expect(testComp.numLayers).toBe(testLayers.length);
-    //     });
-    // });
-
     describe("Sort by InPoint", () => {
         it("should sort layers by inPoint in ascending order", () => {
-            KT_Layers.sort.byInPoint({
-                comps: testComp,
-                descending: false,
-            });
+            KT_Layers.sort.byInPoint(KT_Layers.find.layers({ comps: testComp }), false);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             // inPoint: Zebra=0, Apple=2, Mango=1, Banana=3, Adjustment=0, Null=1.5, Shape=0.5, Text=2.5
@@ -192,10 +140,7 @@ describe("KT_Layers.sort Tests", () => {
         });
 
         it("should sort layers by inPoint in descending order", () => {
-            KT_Layers.sort.byInPoint({
-                comps: testComp,
-                descending: true,
-            });
+            KT_Layers.sort.byInPoint(KT_Layers.find.layers({ comps: testComp }), true);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             expect(testComp.layer(1).inPoint).toBe(3.5); // Banana Layer inpoint 3 plus comp start time 0.5
@@ -204,20 +149,14 @@ describe("KT_Layers.sort Tests", () => {
 
     describe("Sort by OutPoint", () => {
         it("should sort layers by outPoint in ascending order", () => {
-            KT_Layers.sort.byOutPoint({
-                comps: testComp,
-                descending: false,
-            });
+            KT_Layers.sort.byOutPoint(KT_Layers.find.layers({ comps: testComp }), false);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             expect(testComp.numLayers).toBeGreaterThan(0);
         });
 
         it("should sort layers by outPoint in descending order", () => {
-            KT_Layers.sort.byOutPoint({
-                comps: testComp,
-                descending: true,
-            });
+            KT_Layers.sort.byOutPoint(KT_Layers.find.layers({ comps: testComp }), true);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             expect(testComp.numLayers).toBeGreaterThan(0);
@@ -226,10 +165,7 @@ describe("KT_Layers.sort Tests", () => {
 
     describe("Sort by StartTime", () => {
         it("should sort layers by startTime in ascending order", () => {
-            KT_Layers.sort.byStartTime({
-                comps: testComp,
-                descending: false,
-            });
+            KT_Layers.sort.byStartTime(KT_Layers.find.layers({ comps: testComp }), false);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             // startTime: Zebra=0, Banana=0.5, Text=0.2, Apple=1, Mango=2, Null=1.5, Adjustment=3, Shape=2.5
@@ -237,10 +173,7 @@ describe("KT_Layers.sort Tests", () => {
         });
 
         it("should sort layers by startTime in descending order", () => {
-            KT_Layers.sort.byStartTime({
-                comps: testComp,
-                descending: true,
-            });
+            KT_Layers.sort.byStartTime(KT_Layers.find.layers({ comps: testComp }), true);
 
             expect(testComp.numLayers).toBe(testLayers.length);
             expect(testComp.layer(1).startTime).toBe(3);
@@ -249,11 +182,13 @@ describe("KT_Layers.sort Tests", () => {
 
     describe("Sort with Filters", () => {
         it("should sort layers with endsWith filter", function () {
-            var result = KT_Layers.sort.byName({
-                comps: testComp,
-                endsWith: "Layer",
-                descending: false,
-            });
+            var result = KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    endsWith: "Layer",
+                }),
+                false
+            );
 
             // Contar cuántas capas terminan en "Layer"
             var expectedCount = 0;
@@ -287,22 +222,26 @@ describe("KT_Layers.sort Tests", () => {
                 }
             });
 
-            KT_Layers.sort.byName({
-                comps: testComp,
-                name: ["Zebra_Layer", "Apple_Layer", "Mango_Layer"],
-                descending: false,
-            });
+            KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    name: ["Zebra_Layer", "Apple_Layer", "Mango_Layer"],
+                }),
+                false
+            );
 
             expect(testComp.numLayers).toBe(testLayers.length);
             expect(testComp.layer(firstIndex).name).toBe("Apple_Layer");
         });
 
         it("should sort layers using regex filter", () => {
-            KT_Layers.sort.byName({
-                comps: testComp,
-                name: /_Layer$/,
-                descending: false,
-            });
+            KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    name: /_Layer$/,
+                }),
+                false
+            );
 
             expect(testComp.numLayers).toBe(testLayers.length);
             for (let i = 1; i <= testComp.numLayers; i++) {
@@ -314,11 +253,13 @@ describe("KT_Layers.sort Tests", () => {
         });
 
         it("should sort layers with endsWith filter", () => {
-            KT_Layers.sort.byName({
-                comps: testComp,
-                endsWith: "Layer",
-                descending: false,
-            });
+            KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    endsWith: "Layer",
+                }),
+                false
+            );
 
             expect(testComp.numLayers).toBe(testLayers.length);
             for (let i = 1; i <= testComp.numLayers; i++) {
@@ -341,16 +282,6 @@ describe("KT_Layers.sort Tests", () => {
             expect(result[2].name).toBe("Mango_Layer");
             expect(result[3].name).toBe("Zebra_Layer");
         });
-
-        // it("should sort array of layers by size", () => {
-        //     const layersToSort = [testLayers[0], testLayers[1], testLayers[2], testLayers[3]];
-        //     const result = KT_Layers.sort.bySize(layersToSort);
-
-        //     expect(result.length).toBe(4);
-        //     // Banana: 8000, Red: 30000, Green: 75000, Blue: 140000
-        //     expect(result[0].name).toBe("Banana_Layer");
-        //     expect(result[3].name).toBe("Mango_Layer");
-        // });
 
         it("should sort array of different layer types", () => {
             const layersToSort = [testLayers[5], testLayers[6], testLayers[7], testLayers[0]];
@@ -385,10 +316,7 @@ describe("KT_Layers.sort Tests", () => {
 
         it("should handle reverse sort of already reverse-sorted layers", () => {
             const layersToSort = [testLayers[0], testLayers[2], testLayers[1], testLayers[3]];
-            const result = KT_Layers.sort.byName({
-                layers: layersToSort,
-                descending: true,
-            });
+            const result = KT_Layers.sort.byName(layersToSort, true);
 
             expect(result.length).toBe(4);
             expect(result[0].name).toBe("Zebra_Layer");
@@ -413,10 +341,7 @@ describe("KT_Layers.sort Tests", () => {
 
         it("should sort array of layers in descending order", () => {
             const layersToSort = [testLayers[0], testLayers[2], testLayers[1]]; // Zebra, Mango, Apple
-            const result = KT_Layers.sort.byName({
-                layers: layersToSort,
-                descending: true,
-            });
+            const result = KT_Layers.sort.byName(layersToSort, true);
 
             expect(result[0].name).toBe("Zebra_Layer");
             expect(result[1].name).toBe("Mango_Layer");
@@ -448,9 +373,7 @@ describe("KT_Layers.sort Tests", () => {
 
         it("should handle sorting with active composition", () => {
             testComp.openInViewer();
-            KT_Layers.sort.byName({
-                descending: false,
-            });
+            KT_Layers.sort.byName(KT_Layers.find.layers({ comps: testComp }), false);
 
             expect(testComp.numLayers).toBe(testLayers.length);
         });
@@ -474,11 +397,13 @@ describe("KT_Layers.sort Tests", () => {
                 }
             }
 
-            KT_Layers.sort.byName({
-                comps: testComp,
-                name: /_Layer$/,
-                descending: false,
-            });
+            KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    name: /_Layer$/,
+                }),
+                false
+            );
 
             // Verify solid layers are sorted alphabetically among themselves
             var sortedSolidsCount = 0;
@@ -506,11 +431,13 @@ describe("KT_Layers.sort Tests", () => {
 
             expect(nullLayerIndex).toBeGreaterThan(0); // Null object exists
 
-            KT_Layers.sort.byName({
-                comps: testComp,
-                name: "Null_Object",
-                descending: false,
-            });
+            KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    name: "Null_Object",
+                }),
+                false
+            );
 
             // After sort, verify Null_Object is still in the comp
             var found = false;
@@ -533,11 +460,13 @@ describe("KT_Layers.sort Tests", () => {
 
             expect(textCount).toBeGreaterThan(0);
 
-            KT_Layers.sort.byName({
-                comps: testComp,
-                name: "Text_Layer",
-                descending: false,
-            });
+            KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    name: "Text_Layer",
+                }),
+                false
+            );
 
             // Verify Text_Layer is still in composition after sort
             var stillExists = false;
@@ -561,11 +490,13 @@ describe("KT_Layers.sort Tests", () => {
 
             expect(shapeIndex).toBeGreaterThan(0);
 
-            KT_Layers.sort.byName({
-                comps: testComp,
-                name: "Shape_Layer",
-                descending: false,
-            });
+            KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    name: "Shape_Layer",
+                }),
+                false
+            );
 
             // Verify Shape_Layer still exists and layer count unchanged
             expect(testComp.numLayers).toBe(testLayers.length);
@@ -581,21 +512,25 @@ describe("KT_Layers.sort Tests", () => {
         });
 
         it("should sort shape layers", () => {
-            KT_Layers.sort.byName({
-                comps: testComp,
-                name: "Shape_Layer",
-                descending: false,
-            });
+            KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    name: "Shape_Layer",
+                }),
+                false
+            );
 
             expect(testComp.numLayers).toBe(testLayers.length);
         });
 
         it("should sort adjustment layers", () => {
-            KT_Layers.sort.byName({
-                comps: testComp,
-                name: "Adjustment_Layer",
-                descending: false,
-            });
+            KT_Layers.sort.byName(
+                KT_Layers.find.layers({
+                    comps: testComp,
+                    name: "Adjustment_Layer",
+                }),
+                false
+            );
 
             expect(testComp.numLayers).toBe(testLayers.length);
         });
@@ -625,7 +560,7 @@ describe("KT_Layers.sort Tests", () => {
             const precomp = app.project.items.addComp("PreTest", 100, 100, 1, 5, 30);
             const preLayer = testComp.layers.add(precomp);
             preLayer.name = "Precomp_Layer";
-            KT_Layers.sort.byName({ comps: testComp });
+            KT_Layers.sort.byName([preLayer]);
             expect(preLayer.containingComp).toBe(testComp); // No broke containingComp
             precomp.remove();
         });
@@ -650,15 +585,9 @@ describe("KT_Layers.sort Tests", () => {
 
             it("should handle multi-comp sorting independently", () => {
                 // Expected: testComp desc (Zebra top), comp2 asc (Apple top)
-                KT_Layers.sort.byName({
-                    comps: [testComp, comp2],
-                    descending: true, // Para testComp; comp2 hereda pero flip para diff
-                });
+                KT_Layers.sort.byName(KT_Layers.find.layers({ comps: [testComp, comp2] }), true);
                 // Para comp2, override desc=false si quieres asc
-                KT_Layers.sort.byName({
-                    comps: comp2,
-                    descending: false,
-                });
+                KT_Layers.sort.byName(KT_Layers.find.layers({ comps: comp2 }), false);
 
                 // Verifica independence
                 expect(testComp.layer(1).name).toBe("Zebra_Layer"); // testComp desc ok
@@ -687,15 +616,9 @@ describe("KT_Layers.sort Tests", () => {
 
         it("should handle multi-comp sorting independently", () => {
             // Expected: testComp desc (Zebra top), comp2 asc (Apple top)
-            KT_Layers.sort.byName({
-                comps: [testComp, comp2],
-                descending: true, // Para testComp; comp2 hereda pero flip para diff
-            });
+            KT_Layers.sort.byName(KT_Layers.find.layers({ comps: [testComp, comp2] }), true);
             // Para comp2, override desc=false si quieres asc
-            KT_Layers.sort.byName({
-                comps: comp2,
-                descending: false,
-            });
+            KT_Layers.sort.byName(KT_Layers.find.layers({ comps: comp2 }), false);
 
             // Verifica independence
             expect(testComp.layer(1).name).toBe("Zebra_Layer"); // testComp desc ok

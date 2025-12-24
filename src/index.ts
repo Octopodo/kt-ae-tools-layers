@@ -8,6 +8,7 @@ import { KT_LayersKeys } from "./keys";
 import { KT_LayersOffset } from "./offset";
 import { KT_LayersSort } from "./sort";
 import { KT_LayersTime } from "./time";
+import * as KT_Units from "./units";
 
 export {
     KT_Layers,
@@ -19,4 +20,5 @@ export {
     KT_LayersOffset,
     KT_LayersSort,
     KT_LayersTime,
+    KT_Units,
 };
